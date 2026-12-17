@@ -1,0 +1,3 @@
+anthropic
+rich
+claude-agent-sdk
