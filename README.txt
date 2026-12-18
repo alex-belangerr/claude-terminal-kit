@@ -14,6 +14,7 @@ What's inside
   start.bat          The only file you run. Sets up, asks for your key, starts the agent.
   agent.py           The agent
   skills.py          Used by the agent to install and manage skills
+  subagents.py       Used by the agent to manage sub-agents and their models
   requirements.txt   Package list used by setup
 
 Getting started
@@ -68,6 +69,30 @@ Skills
   in <project>\.claude\skills. Installing from GitHub needs git (https://git-scm.com).
   Only install skills you trust: Claude follows them, and they can include scripts.
 
+Sub-agents
+  A sub-agent is a helper that Claude hands part of a job to. Each one can run on its own
+  model, so cheap work can go to Haiku while the hard parts go to Opus or Fable.
+  /sub-agents                        list sub-agents and the model each one uses
+  /sub-agents new <name> [model]     create one, e.g. /sub-agents new researcher haiku
+                                     (it asks what the sub-agent is for)
+  /sub-agents model <name> <model>   change its model: fable, opus, sonnet, haiku or a full
+                                     model ID. "default" stops choosing one for it.
+  /sub-agents default <model>        the model for sub-agents that have none of their own, and
+                                     for Claude's built-in general-purpose helper. "off" clears
+                                     it, and they go back to the conversation's model.
+  /sub-agents remove <name>          delete one
+  /swarm <task>                      Claude splits the task into parts and runs several
+                                     sub-agents on them at the same time, each on its own model
+
+  Claude also uses sub-agents on its own when their description fits the work. When it starts
+  one you see which it is and its model, e.g.  Agent researcher (haiku): scan the tests
+  A turn lasts until every sub-agent has reported back. Ctrl+C stops them as well.
+
+  Each sub-agent is a text file in C:\Users\<you>\.claude\agents, the same folder Claude Code
+  uses, so they work in both. Open the file to give a sub-agent fuller instructions. A project
+  can also carry its own in <project>\.claude\agents. A swarm costs more than one agent doing
+  the same job, since every sub-agent reads its own share of the files.
+
 Approvals (when auto-approve is off)
   y = allow once   a = always allow that tool this session   n = deny (then say why)
   Edits show a diff of what will change before you answer.
@@ -81,7 +106,7 @@ Using a different key for one session
 Billing notes
   The agent uses the Claude API through the Agent SDK, not Claude Code. Promotional
   API credit works when it covers "Agent SDK". Fable and Opus cost much more per
-  message than Sonnet.
+  message than Sonnet. Sub-agents are billed at the rate of the model each one runs on.
 
 Troubleshooting
   "Python was not found"      install Python from python.org, tick "Add python.exe to PATH"
