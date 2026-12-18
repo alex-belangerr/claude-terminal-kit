@@ -2,8 +2,13 @@ CLAUDE TERMINAL KIT
 ===================
 
 A Claude Code style coding agent for the Windows terminal. It reads, edits and
-creates files and runs commands in a folder you choose, and asks before it
-changes anything.
+creates files and runs commands in a folder you choose.
+
+WARNING: AUTO-APPROVE IS ON BY DEFAULT
+  Claude edits, creates and deletes files and runs commands WITHOUT asking first.
+  It can make mistakes, and commands it runs can reach outside the folder you chose.
+  Use it on work you have backed up or keep under git. Type /yolo inside the agent
+  to make it ask before every change. You use this at your own risk.
 
 What's inside
   start.bat          The only file you run. Sets up, asks for your key, starts the agent.
@@ -40,7 +45,7 @@ Commands (type inside the agent)
   /rewind                        undo the file edits from Claude's last turn (repeat to go further back)
   /init                          have Claude write a CLAUDE.md for the folder (notes it reads at every start)
   /mcp                           list connected tool servers
-  /yolo                          stop asking before edits and commands; careful
+  /yolo                          auto-approve on/off (starts ON: no asking before edits and commands)
   /exit                          quit
   """                            on its own line starts/ends a multi-line paste
   Ctrl+C                         stops the reply Claude is working on
@@ -63,7 +68,7 @@ Skills
   in <project>\.claude\skills. Installing from GitHub needs git (https://git-scm.com).
   Only install skills you trust: Claude follows them, and they can include scripts.
 
-Approvals
+Approvals (when auto-approve is off)
   y = allow once   a = always allow that tool this session   n = deny (then say why)
   Edits show a diff of what will change before you answer.
 

@@ -78,14 +78,14 @@ HELP = """
 - `/plan` plan mode on/off: Claude looks and proposes a plan, but changes nothing until you approve
 - `/rewind` undo the file edits from Claude's last turn (repeat to go further back)
 - `/init` have Claude write a CLAUDE.md for this folder (notes it reads at every start)
-- `/yolo` stop asking before edits and commands (use with care)
+- `/yolo` auto-approve on/off. It starts ON: Claude edits files and runs commands without asking
 - `/mcp` list connected tool servers
 
 **Typing**
 - `\"\"\"` on its own line starts and ends a multi-line message
 - Ctrl+C while Claude is working stops the reply
 
-When Claude wants to edit a file or run a command you get asked:
+With auto-approve OFF (`/yolo`), you get asked before each edit or command:
 `y` = allow once, `a` = always allow that tool this session, `n` = deny
 """
 
@@ -98,7 +98,7 @@ class State:
     """Everything that outlives a single turn."""
     workdir = ""
     model = DEFAULT_MODEL
-    yolo = False
+    yolo = True          # auto-approve edits and commands; /yolo turns it off
     plan = False
     always_allowed = set()
     total_cost = 0.0     # cost of conversations already closed in this run
@@ -517,6 +517,17 @@ async def read_user_message():
     return "\n".join(lines)
 
 
+def show_auto_approve_warning():
+    console.print(Panel.fit(
+        "[bold]Auto-approve is ON.[/] Claude will edit, create and delete files and run commands "
+        "in this folder [bold]without asking first[/]. It can make mistakes, and commands it runs "
+        "can reach outside this folder. Use it on work you have backed up or keep under git. "
+        "You use this at your own risk.\n"
+        "Type [bold]/yolo[/] to make Claude ask before every change.",
+        title="Warning", border_style="red",
+    ))
+
+
 def show_engine_message(line):
     """Pass on warnings from the Claude engine, minus one that is expected with an API key."""
     if line.strip() and "claude.ai connectors are disabled" not in line:
@@ -567,8 +578,10 @@ async def run_session(resume):
                 console.print(f"[dim]Session cost so far: ${state.total_cost + state.session_cost:.4f}[/]")
             elif command == "/yolo":
                 state.yolo = not state.yolo
-                mode = "ON: edits and commands run without asking" if state.yolo else "OFF: asking again"
-                console.print(f"[dim]Auto-approve {mode}.[/]")
+                if state.yolo:
+                    show_auto_approve_warning()
+                else:
+                    console.print("[dim]Auto-approve OFF: Claude asks before each edit and command.[/]")
             elif command == "/model":
                 if argument in MODELS or argument.startswith("claude-"):
                     state.model = argument
@@ -636,6 +649,7 @@ async def main():
         f"{count} skill{'' if count == 1 else 's'} installed  ·  type [bold]/help[/] for commands",
         border_style="dark_orange",
     ))
+    show_auto_approve_warning()
 
     resume = None
     while True:
