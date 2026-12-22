@@ -12,6 +12,17 @@ rem ---- 1. Setup (first run, or after the folder was moved) ----
 if not exist ".venv\Scripts\python.exe" goto setup
 ".venv\Scripts\python.exe" -c "import claude_agent_sdk, rich" >nul 2>&1
 if errorlevel 1 goto setup
+rem An older engine than this does not know the newest models (Opus 5.6, Sonnet 5.6).
+set "MIN_SDK=0.2.201"
+".venv\Scripts\python.exe" -c "import sys; from importlib.metadata import version; sys.exit(tuple(map(int, version('claude-agent-sdk').split('.'))) < tuple(map(int, '%MIN_SDK%'.split('.'))))" >nul 2>&1
+if errorlevel 1 goto update
+goto key
+
+:update
+echo Updating packages so the newest models work (takes a moment)...
+".venv\Scripts\python.exe" -m pip install --upgrade -r requirements.txt --quiet
+if errorlevel 1 echo Update failed. Carrying on with the packages already installed.
+echo.
 goto key
 
 :setup
