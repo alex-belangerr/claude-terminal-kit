@@ -570,7 +570,7 @@ async def pick_session():
 
 # ------------------------------------------------------------------ turns --
 
-def handle(msg, reply):
+async def handle(client, msg, reply):
     if isinstance(msg, StreamEvent):
         if msg.parent_tool_use_id is None:
             reply.event(msg.event)
@@ -615,7 +615,8 @@ def handle(msg, reply):
         elif msg.result and not reply.printed:
             console.print(Markdown(msg.result))   # output of a built-in command like /compact
         console.print(f"[dim]turn cost ${state.session_cost - before:.4f} · "
-                      f"session ${state.total_cost + state.session_cost:.4f}[/]\n")
+                      f"session ${state.total_cost + state.session_cost:.4f}[/]"
+                      f"{await context_note(client)}\n")
         if state.running:
             # Helpers Claude left working in the background; it carries on when they report back.
             console.print(f"[dim]Waiting for {len(state.running)} helper{'' if len(state.running) == 1 else 's'} "
@@ -629,7 +630,7 @@ async def run_turn(client, text):
     await client.query(text)
     try:
         async for msg in client.receive_response():
-            handle(msg, reply)
+            await handle(client, msg, reply)
     except (KeyboardInterrupt, asyncio.CancelledError):
         # Ctrl+C: stop this reply but keep the program and the conversation alive.
         reply.end()
@@ -653,6 +654,25 @@ async def run_turn(client, text):
     finally:
         reply.end()
         state.reply = None
+
+
+def brief_tokens(count):
+    """A token count in a few characters: 46k, 1M."""
+    return f"{count / 1_000_000:g}M" if count >= 1_000_000 else f"{count / 1000:.0f}k"
+
+
+async def context_note(client):
+    """How full the conversation is, for the details line under each reply."""
+    try:
+        usage = await asyncio.wait_for(client.get_context_usage(), timeout=5)
+        percent = usage["percentage"]
+        note = (f"context {percent:.0f}% "
+                f"({brief_tokens(usage['totalTokens'])} of {brief_tokens(usage['maxTokens'])})")
+    except Exception:
+        return ""   # the costs are still worth showing without it
+    if percent > 70:
+        return f"[dim] · [/][yellow]{note}, /compact frees up room[/]"
+    return f"[dim] · {note}[/]"
 
 
 async def show_context(client):
