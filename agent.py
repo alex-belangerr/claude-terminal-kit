@@ -734,6 +734,7 @@ async def run_session(resume):
         stderr=show_engine_message,
         skills="all",                              # load installed skills
         include_partial_messages=True,              # stream text as it is written
+        max_buffer_size=64 * 1024 * 1024,           # the 1 MB default is too small for a screenshot Claude reads
         wait_for_background_agents=True,            # a turn lasts until helpers Claude started report back
         enable_file_checkpointing=True,             # lets /rewind undo edits
         extra_args={"replay-user-messages": None},  # gives each prompt an id to rewind to
